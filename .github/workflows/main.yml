@@ -1,1 +1,34 @@
+yaml
+name: Merge IPTV Playlists
 
+on:
+  schedule:
+    - cron: '0 */6 * * *' # Обновление каждые 6 часов
+  workflow_dispatch:      # Кнопка для ручного запуска
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and merge M3U
+        run: |
+          curl -sL "https://ngrch.github.io/iptv/ru_full.m3u" -o list1.m3u
+          curl -sL "https://ngrch.github.io/iptv/music.m3u" -o list2.m3u
+          echo "#EXTM3U" > playlist.m3u
+          grep -v "^#EXTM3U" list1.m3u >> playlist.m3u
+          echo "" >> playlist.m3u
+          grep -v "^#EXTM3U" list2.m3u >> playlist.m3u
+          rm list1.m3u list2.m3u
+
+      - name: Commit merged playlist
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add playlist.m3u
+          git commit -m "Update merged playlist" || exit 0
+          git push
